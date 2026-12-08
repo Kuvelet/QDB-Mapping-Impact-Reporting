@@ -1,0 +1,10 @@
+[
+  {"Text":"Early","Category":"Note","MappingType":"QDB"},
+  {"Text":"Early","Category":"Split Year","MappingType":"Note"},
+  {"Text":"With option A","Category":"Note","MappingType":"QDB"},
+  {"Text":"Without option B","Category":"Note","MappingType":"Other / Review"},
+  {"Text":"Blue","Category":"Color","MappingType":"QDB"},
+  {"Text":"Unused qualifier","Category":"Note","MappingType":"Note"},
+  {"Text":"Same text","Category":"Engine","MappingType":"Other / Review"},
+  {"Text":"=Literal note","Category":"Note","MappingType":"Note"}
+]

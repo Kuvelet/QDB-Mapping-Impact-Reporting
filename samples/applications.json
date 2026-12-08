@@ -1,0 +1,8 @@
+[
+  {"Description":"Switch Module","Note":"Early","Split Year":"Early","Color":"Blue"},
+  {"Description":"Switch Module","Note":"With option A","Color":"Blue"},
+  {"Description":"Pump Assembly","Note":"Without option B"},
+  {"Description":"Pump Assembly","Note":"Early","BodyStyle":"Same text"},
+  {"Description":"Unmatched Description"},
+  {"Description":null,"Note":"=Literal note"}
+]

@@ -1,0 +1,5 @@
+{
+  "from": "analyst@example.com",
+  "to": "reviewer@example.com",
+  "cc": ""
+}

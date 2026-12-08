@@ -37,9 +37,9 @@ The application reports on existing mappings. It does not make mapping decisions
 
 ## See the Workflow
 
-![The internal QDB mapping report application](images/app-live.png)
+![The internal QDB mapping report application](images/app-live.png?v=clean-capture-20261208)
 
-![Email review showing actual aggregate mapping results](images/email-live.png)
+![Email review showing actual aggregate mapping results](images/email-live.png?v=clean-capture-20261208)
 
 These screenshots show a completed real run: PIM collection, SQL refresh, VIO impact analysis, verified Excel export, and email review. The email summary uses the actual results of that run. Figures have not been adjusted. Connection details, local paths, and recipients are hidden in the screenshot view, and email sending is disabled in that view.
 

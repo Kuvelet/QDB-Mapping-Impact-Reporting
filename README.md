@@ -1,200 +1,117 @@
 # QDB Mapping & Catalog Impact Reporting
 
-A desktop application that connects catalog mapping progress with vehicle application data, helping a team understand what is complete, what still needs attention, and where the remaining work could have the greatest impact.
+**A desktop reporting application that connects catalog mapping progress with vehicle application data, showing what is complete, what still needs attention, and where the remaining work appears in the catalog.**
 
-The application brings data collection, SQL analysis, Excel reporting, and progress communication into one workflow.
+I built the application to bring data collection, SQL analysis, report generation, and progress communication into one workflow. It retrieves mapping information from the product information management (PIM) system, relates it to application records, and produces reports and an email summary for review.
 
-**Python · SQL Server · Playwright · Desktop Automation**
+## The business problem
 
-## The Business Problem
+Automotive catalogs contain notes describing conditions that affect whether a part fits a vehicle. **QDB, the Qualifier Database**, provides standardized descriptions and identifiers for these conditions. Mapping catalog notes to QDB helps make fitment information more consistent.
 
-Automotive catalogs contain notes that describe conditions affecting whether a part fits a vehicle. These notes may express the same condition in different ways, such as “w/ A.C.” and “With Air Conditioning.”
+The team needed to understand more than the percentage of notes already mapped. Some notes appear across many application records; others have no match in the dataset being analyzed. The same text can also have different mapping statuses in different categories.
 
-**QDB, the Qualifier Database, provides standardized descriptions and identifiers for these conditions.** Mapping catalog notes to QDB helps companies exchange fitment information more consistently. [About QDB](https://www.autocare.org/data-and-information/data-standards/databases/qualifier-database-qdb)
+Mapping status and application usage existed in separate places. Bringing them together makes it possible to distinguish the remaining mapping workload from the application coverage associated with that work.
 
-As this mapping work progresses, the team needs to answer more than “How many notes have we mapped?”
+## What I built
 
-Some tags appear across many vehicle applications. Others have no matching applications in the dataset being analyzed. The same text can also have different mapping statuses in different categories.
+The Windows application retrieves current mapping records, publishes a validated SQL reporting snapshot, finds those notes in application data, and generates a workbook with summary and detailed results. It then prepares an email for the user to review and explicitly confirm before sending.
 
-A single completion percentage can hide those differences.
+A concrete case is the text **“Early”** appearing in both the **Note** and **Split Year** categories. One can be mapped while the other still needs attention. The application keeps these as separate mapping items, while counting shared application rows only once in overall coverage.
 
-The challenge was to connect the mapping list with application data so the team could see both **progress and practical impact**.
+The application reports on existing mappings. Mapping decisions and changes in PIM remain with the team.
 
-## What I Built
-
-I built a Windows desktop application that retrieves mapping information from the product information management system, analyzes it against vehicle application data in SQL Server, and generates reports for review.
-
-From one **Run Report** action, the application:
-
-1. Collects the current mapping information across PIM categories.
-2. Refreshes a validated reporting snapshot in SQL Server.
-3. Finds where the tags appear in vehicle applications.
-4. Calculates current progress and potential application coverage.
-5. Creates an Excel workbook with summary and detailed results.
-6. Prepares a progress email for the user to review before sending.
-
-The application reports on existing mappings. It does not make mapping decisions or change mappings in PIM.
-
-## See the Workflow
+## See the workflow
 
 ![The internal QDB mapping report application](images/app-live.png?v=clean-capture-20261208)
 
 ![Email review showing actual aggregate mapping results](images/email-live.png?v=clean-capture-20261208)
 
-These screenshots show a completed real run: PIM collection, SQL refresh, VIO impact analysis, verified Excel export, and email review. The email summary uses the actual results of that run. Figures have not been adjusted. Connection details, local paths, and recipients are hidden in the screenshot view, and email sending is disabled in that view.
+These screenshots show a completed real run, including PIM collection, SQL refresh, application analysis, verified workbook export, and email review. The displayed aggregate results were not adjusted. Connection details, local paths, and recipients are hidden in this view, where sending is disabled. No email was sent for the screenshots.
 
-**Downloadable examples use a separate fictional dataset.** No live report exports or underlying company data are provided as downloadable samples. [About the screenshots and demo data](docs/sample-data.md)
+## How it works
 
-## How It Works
+1. **Collect current mappings.** The application authenticates with PIM and retrieves mapping records across the configured categories, including status and associated QDB details.
+2. **Publish a validated snapshot.** It checks category completeness and record counts, stages the collected data, and verifies it before replacing the dedicated SQL reporting table.
+3. **Find application matches.** SQL compares tag text against 13 application fields, preserving each text-and-category combination as a separate mapping item.
+4. **Calculate progress and coverage.** The analysis separates mapped and unmapped items, records matching cells and unique application rows, and compares current coverage with the potential coverage of the full tag list.
+5. **Create and verify reports.** Three workbook views present the overall picture and the underlying detail. The exporter checks the saved workbook against the query results.
+6. **Review the message.** The user reviews recipients, edits the message, and decides whether to submit the report through Outlook.
 
-### Collect the Current Mapping Picture
-
-The application opens a browser, signs into PIM, and retrieves the mapping records across its configured categories.
-
-It gathers both the mapping status and the associated QDB details. These records are combined into one dataset, giving the reporting process a consistent starting point.
-
-The collected data is checked before replacing the SQL reporting snapshot. If collection is incomplete or validation fails, the existing snapshot is preserved.
-
-### Connect Tags to Vehicle Applications
-
-SQL then searches the application dataset for the collected tag text.
-
-This establishes which tags appear in applications, which descriptions they affect, and how frequently they occur.
-
-Each text-and-category combination remains a separate mapping item. For example, “Early” in the **Note** category can be mapped while “Early” in **Split Year** still needs work. Keeping those records separate prevents one completed mapping from hiding another incomplete one.
-
-The analysis also accounts for overlap. Several tags may affect the same application row, so overall coverage counts that row only once.
-
-### Turn the Results Into Useful Reports
-
-The application produces three Excel views:
-
-| Report | What it helps the team understand |
+| Workbook view | What it helps the team understand |
 |---|---|
-| **Overall Impact** | How much is mapped, how much appears in applications, and how current coverage compares with potential coverage |
-| **Description Details** | Where tags appear and which descriptions contain the greatest amount of matching data |
-| **Mapping Items** | The status and application impact of each individual text-and-category mapping |
+| Overall Impact | Mapping completion and current versus potential application coverage |
+| Description Details | Where tags appear, with descriptions ordered by matching activity |
+| Mapping Items | Status and application matches for each text-and-category item |
 
-The detailed report preserves a priority order based on description-level matching activity. Users can filter for incomplete mappings while retaining that order.
+### Counting rules that make the results useful
 
-This gives the team both a high-level progress summary and the supporting detail needed to investigate remaining work.
+The report distinguishes completion across the entire mapping list, completion among items with application matches, and the share of potential application-row coverage already reached.
 
-### Make Progress Easier to Communicate
+Matching cells and unique rows are different measures: one note can appear in several fields on the same row. Overall coverage also removes overlap between notes. The report's VIO terminology refers to the source application dataset; the output counts application records, not a sum of vehicle-population values.
 
-After creating the workbook, the application prepares an email containing the latest metrics and attaches the report.
+Under the project's reporting rule, `QDB` and `Other / Review` statuses count as mapped. That classification describes workflow status, not independent validation that every fitment decision is correct.
 
-The user can review the recipients, edit the message, and confirm whether to send it.
+## Technologies and system design
 
-This connects reporting with the next operational step: sharing the results with the people responsible for the mapping work.
-
-## Why the Metrics Matter
-
-The application separates three different measures of progress.
-
-| Measure | Business question |
+| Technology | Role |
 |---|---|
-| **Overall mapping completion** | How much of the entire tag list is mapped? |
-| **Completion among tags with application matches** | How much of the work appearing in the application dataset is mapped? |
-| **Application coverage completion** | How much of the application-row coverage possible from this tag list has already been reached? |
+| Python and Tkinter | Desktop interface and workflow coordination |
+| Playwright and Requests | Browser authentication and retrieval from PIM |
+| SQL Server and pyodbc | Snapshot publication, matching, deduplication, and coverage calculations |
+| Workbook export and verification | Turn query results into checked report files; the public exporter uses openpyxl |
+| Outlook integration | Submit the reviewed email after explicit confirmation |
 
-These percentages describe different things.
-
-A tag that appears in thousands of application rows counts as one mapping item, but its application impact is much larger than a tag with no matching applications.
-
-Showing both perspectives helps the team understand the remaining workload without treating every tag as equally consequential.
-
-The report also distinguishes **matching cells** from **unique application rows**. A tag can appear in several fields on the same row, so those measures are calculated separately. Application-row counts are not a sum of vehicle-population values.
-
-## My Role
-
-I developed the application and defined the reporting approach around the team’s mapping workflow.
-
-My contribution covered:
-
-- Automating retrieval from PIM.
-- Building the SQL refresh and application-matching process.
-- Defining counting rules that preserve category-specific status and avoid inflated totals.
-- Designing the summary, detail, and priority views.
-- Connecting Excel generation and email review to the desktop application.
-- Adding validation and recovery behavior so failed runs do not appear successful.
-
-The work combined business analysis with implementation: deciding what the team needed to measure, then building a repeatable process to produce it.
-
-## Business Value
-
-The application gives the team a consistent way to:
-
-- Review mapping progress across categories.
-- Separate tags with application matches from those without matches.
-- See which descriptions and application rows are affected.
-- Investigate incomplete mappings using supporting detail.
-- Compare current coverage with the potential coverage of the complete tag list.
-- Generate and share an updated report without manually assembling its components.
-
-Its value comes from connecting information that would otherwise need to be reviewed separately: **mapping status, application usage, and reporting priorities**.
-
-## Technical Overview
-
-| Component | Responsibility |
-|---|---|
-| **Python and Tkinter** | Coordinate the workflow and provide the desktop interface |
-| **Playwright and Requests** | Authenticate with PIM and retrieve mapping information |
-| **SQL Server** | Store the reporting snapshot and calculate matching, coverage, and priorities |
-| **Excel export and verification** | Produce the workbook and check it against the result data |
-| **Outlook integration** | Submit the reviewed email after explicit confirmation |
-
-The workflow validates data before publication, protects the SQL refresh with a transaction, and verifies the exported workbook. Report generation can also be retried from the current SQL snapshot without repeating data collection.
-
-The public package uses a portable Python Excel exporter so visitors do not need the development environment used for the internal application.
-
-## Try the Public Demo
-
-The demo uses fictional records and makes no company-system connections. Email sending is disabled in both the interface and submission function.
-
-With Python 3.11 or later and Tkinter installed:
-
-```bash
-python -m venv .venv
-# Windows:
-.venv\Scripts\activate
-# macOS / Linux: source .venv/bin/activate
-python -m pip install -r requirements.txt
-python app.py
+```mermaid
+flowchart LR
+    PIM[PIM mappings] --> Collection[Python collection]
+    Collection --> Snapshot[Validated SQL snapshot]
+    Applications[Application data] --> Analysis[SQL impact analysis]
+    Snapshot --> Analysis
+    Analysis --> Workbook[Verified workbook]
+    Workbook --> Review[Email review]
+    Review -->|User confirms| Outlook[Outlook]
 ```
 
-Click **Run Report** to generate the workbook and open the email review. Results are saved in a new folder under `outputs/`.
+The collection and publication workflow holds a SQL application lock to prevent overlapping refreshes. Incomplete collection is rejected before publication. A backup, staging checks, and a transaction protect replacement of the reporting snapshot.
 
-For a command-line demonstration without a desktop window:
+The report can be regenerated from the current SQL snapshot without repeating PIM collection. Workbook validation checks headers, row order, counts, and cell values before final publication.
 
-```bash
-python app.py --headless-demo
-```
+Email submission has its own saved state. If an attempt has an uncertain outcome, the application requires checking Outlook before sending again. Outlook acceptance records submission, not confirmed inbox delivery.
 
-The sample records illustrate shared application matches, category-specific mapping statuses, and tags with no application match. They do not contain licensed QDB extracts or company exports.
+## My contribution
 
-You can also inspect the [small demo workbook](samples/QDB_Mapping_Impact_Report.xlsx) and [demo email preview](samples/email_preview.html). These reproducible outputs use eight fictional tags and six fictional application rows, so their figures differ from the actual results shown in the screenshots.
+I developed the application and defined the reporting approach around the team's mapping workflow. This included PIM retrieval, SQL publication, application matching, category-specific counting rules, report views, the desktop interface, and email review.
 
-## Project Files
+I also added validation and recovery behavior so incomplete collection or export failures do not appear as successful reports.
 
-| Location | Contents |
+PIM supplies the mapping records, QDB supplies the industry reference framework, and the application dataset supplies existing catalog records. My work connects these inputs and makes their relationship visible through reporting.
+
+## Why it matters
+
+The application gives the team a consistent way to see mapping progress alongside actual application usage. Users can investigate incomplete mappings, identify descriptions with substantial matching activity, and share an updated report without separately assembling its components.
+
+The screenshots demonstrate the completed workflow. The reported coverage measures describe the analyzed dataset; they are not evidence of increased sales, improved fitment accuracy, or measured time savings.
+
+## Current scope
+
+Collection, SQL refresh, application analysis, workbook generation, and email review are implemented. Matching uses full text after ordinary-space trimming, with case- and accent-sensitive comparisons across the configured fields. It does not infer equivalent wording or automatically choose a QDB mapping.
+
+The public repository preserves the collection, publication, SQL analysis, and email-review logic with credentials and connections externalized. It also contains an added fictional-data illustration and portable exporter. The original internal application uses a different workbook-generation runtime and has not been replaced by this public copy. Downloadable examples are separate from the real results shown above.
+
+Offline tests cover reporting rules and workflow behavior; optional SQL integration tests require a configured test connection. Mocked email tests do not send messages, and the small Python illustration does not reproduce all SQL Server collation behavior.
+
+## Technical review
+
+| Area | Source |
 |---|---|
-| `app.py` | Demo-first application entry point |
-| `src/` | Desktop interface, collection, SQL publication, reporting, and email modules |
-| `sql/mapping_impact.sql` | Production reporting logic with generic database references |
-| `samples/` | Fictional demo inputs and their generated workbook and email preview |
-| `tests/` | Offline checks and optional SQL integration tests |
-| `docs/live-setup.md` | Connection configuration and integration requirements |
+| PIM collection | [fetch_all_mappings.py](src/fetch_all_mappings.py) |
+| Workflow and snapshot publication | [qdb_status_workflow.py](src/qdb_status_workflow.py), [qdb_status_sql.py](src/qdb_status_sql.py) |
+| Matching and coverage rules | [mapping_impact.sql](sql/mapping_impact.sql) |
+| Report generation | [qdb_impact_report.py](src/qdb_impact_report.py) |
+| Email review and submission state | [qdb_email.py](src/qdb_email.py) |
+| Verification | [Tests](tests) |
+| Public and internal differences | [Screenshot and sample-data notes](docs/sample-data.md), [integration reference](docs/live-setup.md) |
 
-## Testing and Live Integration
+This repository presents a company-specific implementation for technical review. Authorized reconstruction depends on the original system contracts and configured data sources. Environment details remain in the linked integration reference; offline checks use `python -m unittest discover -s tests -v`.
 
-Run the offline tests with:
-
-```bash
-python -m unittest discover -s tests -v
-```
-
-SQL integration tests are opt-in and require a configured SQL Server. Email tests mock submission and do not send messages.
-
-The demo uses a small Python analysis engine to illustrate the counting rules without SQL Server. The live workflow uses the SQL script; the demo does not reproduce all SQL Server collation behavior.
-
-Live mode is available with `python app.py --live` after configuring your own authorized systems. See [live setup](docs/live-setup.md). The source and downloadable examples contain no company credentials, server addresses, recipient lists, live report exports, or underlying company datasets.
+Built by [Can Kuvelet](https://kuvelet.github.io/portfolio/).

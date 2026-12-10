@@ -1,4 +1,4 @@
-# QDB Mapping & Catalog Impact Reporting
+# Catalog Impact Reporting
 
 **A desktop reporting application that connects catalog mapping progress with vehicle application data, showing what is complete, what still needs attention, and where the remaining work appears in the catalog.**
 
